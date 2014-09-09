@@ -111,7 +111,7 @@ def read_junit(filename):
     """
     Parse xml file expected to follow junit/gtest conventions.
 
-    See http://code.google.com/p/googletest/wiki/AdvancedGuide#Generating_an_XML_Report
+    See http://code.google.com/p/googletest/wiki/AdvancedGuide#Generating_an_XML_Report :cmt:`# noqa`
 
     :param filename: str junit xml file name
     :returns: num_tests, num_errors, num_failures
