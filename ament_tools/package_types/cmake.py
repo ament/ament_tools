@@ -46,7 +46,7 @@ def extract_data(cmakelists):
     if not data['name']:
         raise RuntimeError("Failed to extract project name from '%s'" % cmakelists)
 
-    build_depends = extract_build_dependencies(content)
+    build_depends = extract_build_dependencies(cmakelists, content)
     data['build_depends'] = [Dependency(name) for name in build_depends]
 
     return data
@@ -86,7 +86,7 @@ def extract_project_name(content):
     return match.group(2)
 
 
-def extract_build_dependencies(content):
+def extract_build_dependencies(file_path, content):
     # extract found packages
     # keyword:             vvvvvvvvvvvv
     # optional whitespaces:            vvv  vvv                      vvv
@@ -95,7 +95,32 @@ def extract_build_dependencies(content):
     # package name:                                vvvvvvvvvvvvvvv
     # optional arguments:                                               vvvvvvvv
     matches = re.findall(r'find_package\s*\(\s*("?)([a-zA-Z0-9_]+)\1(\s+[^\)]*)?\)', content)
-    return [m[1] for m in matches]
+    deps = [m[1] for m in matches]
+    # extract add_subdirectory calls
+    # keyword:             vvvvvvvvvvvvvvvv
+    # optional whitespaces:                vvv  vvv          vvv
+    # parenthesis:                            vv                vv
+    # optional quotes:                             vvvv    vv
+    # directory name:                                  vvvv
+    matches = re.findall(r'add_subdirectory\s*\(\s*("?)(.+)\1\s*\)', content)
+    subdirs = [m[1] for m in matches]
+    # extract subdirs calls
+    # keyword:             vvvvvvv
+    # optional whitespaces:       vvv  vvv          vvv
+    # parenthesis:                   vv                vv
+    # optional quotes:                    vvvv    vv
+    # directory name:                         vvvv
+    matches = re.findall(r'subdirs\s*\(\s*("?)(.+)\1\s*\)', content)
+    subdirs += [m[1] for m in matches]
+    for subdir in subdirs:
+        next_cmake_lists = os.path.join(os.path.dirname(file_path), subdir, 'CMakeLists.txt')
+        if not os.path.isfile(next_cmake_lists):
+            continue
+        with open(next_cmake_lists, 'r') as h:
+            next_content = h.read()
+            next_content = remove_cmake_comments(next_content)
+        deps.extend(extract_build_dependencies(next_cmake_lists, next_content))
+    return deps
 
 
 # meta information of the entry point
