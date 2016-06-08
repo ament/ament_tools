@@ -85,6 +85,7 @@ verb_pattern.load_verb_description = load_verb_description
 # override build type discovery relying on pkg_resources entry points
 known_build_types = {
     'ament_cmake': 'AmentCmakeBuildType',
+    'ament_gradle': 'AmentGradleBuildType',
     'ament_python': 'AmentPythonBuildType',
     'cmake': 'CmakeBuildType',
 }
