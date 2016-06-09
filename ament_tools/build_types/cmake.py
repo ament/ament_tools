@@ -169,6 +169,7 @@ class CmakeBuildType(BuildType):
             cmd = prefix + [MSBUILD_EXECUTABLE]
             if '-j1' in context.make_flags:
                 cmd += ['/m']
+                os.environ['CL'] = '/MP'
             cmd += [
                 '/p:Configuration=%s' %
                 self._get_visual_studio_configuration(context), solution_file]
