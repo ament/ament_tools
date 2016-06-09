@@ -167,7 +167,7 @@ class CmakeBuildType(BuildType):
             solution_file = solution_file_exists_at(
                 context.build_space, context.package_manifest.name)
             cmd = prefix + [MSBUILD_EXECUTABLE]
-            if '-j1' in context.make_flags:
+            if not '-j1' in context.make_flags:
                 cmd += ['/m']
                 os.environ['CL'] = '/MP'
             cmd += [
