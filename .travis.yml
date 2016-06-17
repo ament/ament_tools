@@ -5,7 +5,7 @@ python:
 sudo: false
 install:
   - pip install nose
-  - pip install pep8 pyflakes
+  - pip install pep8 pyflakes pydocstyle
 # For now install ament_package from git
   - git clone https://github.com/ament/ament_package.git
   - cd ament_package
