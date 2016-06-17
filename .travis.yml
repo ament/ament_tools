@@ -19,6 +19,7 @@ install:
 # For now install ament_copyright / ament_pep8 / ament_pyflakes from git
   - git clone https://github.com/ament/ament_lint.git
   - cd ament_lint/ament_copyright
+  - git checkout fix_pydocstyle_paths
   - python setup.py install
   - cd ../..
   - cd ament_lint/ament_pep257
