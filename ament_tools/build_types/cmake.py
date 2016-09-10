@@ -15,6 +15,7 @@
 """Implements the BuildType support for cmake based ament packages."""
 
 import os
+import platform
 import sys
 
 from ament_package.templates import get_environment_hook_template_path
@@ -38,6 +39,7 @@ from ament_tools.build_types.cmake_common import makefile_exists_at
 from ament_tools.build_types.cmake_common import MSBUILD_EXECUTABLE
 from ament_tools.build_types.cmake_common import project_file_exists_at
 from ament_tools.build_types.cmake_common import solution_file_exists_at
+from ament_tools.build_types.cmake_common import XCODEBUILD_EXECUTABLE
 
 from ament_tools.build_types.common import expand_package_level_setup_files
 from ament_tools.build_types.common import get_cached_config
@@ -45,6 +47,8 @@ from ament_tools.build_types.common import set_cached_config
 
 from ament_tools.verbs import VerbExecutionError
 
+IS_LINUX = platform.system() == 'Linux'
+IS_MACOSX = platform.system() == 'Darwin'
 IS_WINDOWS = os.name == 'nt'
 
 
@@ -149,20 +153,22 @@ class CmakeBuildType(BuildType):
                 if vsv not in supported_vsv:
                     raise VerbExecutionError('Unknown / unsupported VS version: ' + vsv)
                 cmake_args += ['-G', supported_vsv[vsv]]
+            elif IS_MACOSX:
+                cmake_args += ['-G', 'Xcode']
             if CMAKE_EXECUTABLE is None:
                 raise VerbExecutionError("Could not find 'cmake' executable")
             yield BuildAction(prefix + [CMAKE_EXECUTABLE] + cmake_args)
-        elif not IS_WINDOWS:  # Check for reconfigure if available.
+        elif IS_LINUX:  # Check for reconfigure if available.
             if MAKE_EXECUTABLE is None:
                 raise VerbExecutionError("Could not find 'make' executable")
             cmd = prefix + [MAKE_EXECUTABLE, 'cmake_check_build_system']
             yield BuildAction(cmd)
         # Now execute the build step
-        if not IS_WINDOWS:
+        if IS_LINUX:
             if MAKE_EXECUTABLE is None:
                 raise VerbExecutionError("Could not find 'make' executable")
             yield BuildAction(prefix + [MAKE_EXECUTABLE] + context.make_flags)
-        else:
+        elif IS_WINDOWS:
             if MSBUILD_EXECUTABLE is None:
                 raise VerbExecutionError("Could not find 'msbuild' executable")
             solution_file = solution_file_exists_at(
@@ -188,8 +194,28 @@ class CmakeBuildType(BuildType):
                         env['CL'] = '/MP'
             cmd += [
                 '/p:Configuration=%s' %
-                self._get_visual_studio_configuration(context), solution_file]
+                self._get_configuration_from_cmake(context), solution_file]
             yield BuildAction(cmd, env=env)
+        elif IS_MACOSX:
+            if XCODEBUILD_EXECUTABLE is None:
+                raise VerbExecutionError("Could not find 'xcodebuild' executable")
+            cmd = prefix + [XCODEBUILD_EXECUTABLE]
+            cmd += ['build']
+            xcodebuild_flags = []
+            for flag in context.make_flags:
+                if not flag.startswith('-l'):
+                    if flag.startswith('-j'):
+                        xcodebuild_flags.append(
+                            flag.replace(
+                                '-j', '-IDEBuildOperationMaxNumberOfConcurrentCompileTasks='))
+                    else:
+                        xcodebuild_flags.append(flag)
+            xcodebuild_flags += ['-configuration']
+            xcodebuild_flags += [self._get_configuration_from_cmake(context)]
+            cmd.extend(xcodebuild_flags)
+            yield BuildAction(cmd)
+        else:
+            raise VerbExecutionError('Could not determine operating system')
 
     def on_test(self, context):
         for step in self._common_cmake_on_test(context, 'cmake'):
@@ -203,7 +229,7 @@ class CmakeBuildType(BuildType):
             'test', context,
             additional_dependencies=context.exec_dependency_paths_in_workspace
         )
-        if not IS_WINDOWS:
+        if IS_LINUX:
             if has_make_target(context.build_space, 'test') or context.dry_run:
                 if MAKE_EXECUTABLE is None:
                     raise VerbExecutionError("Could not find 'make' executable")
@@ -228,7 +254,7 @@ class CmakeBuildType(BuildType):
             else:
                 self.warn("Could not run tests for '{0}' package because it has no "
                           "'test' target".format(build_type))
-        else:
+        elif IS_WINDOWS:
             if CTEST_EXECUTABLE is None:
                 raise VerbExecutionError("Could not find 'ctest' executable")
             # invoke CTest directly in order to pass arguments
@@ -236,7 +262,7 @@ class CmakeBuildType(BuildType):
             cmd = prefix + [
                 CTEST_EXECUTABLE,
                 # choose configuration on e.g. Windows
-                '-C', self._get_visual_studio_configuration(context),
+                '-C', self._get_configuration_from_cmake(context),
                 # generate xml of test summary
                 '-D', 'ExperimentalTest', '--no-compress-output',
                 # show all test output
@@ -246,8 +272,17 @@ class CmakeBuildType(BuildType):
             if context.retest_until_pass and context.test_iteration:
                 cmd += ['--rerun-failed']
             yield BuildAction(cmd)
+        elif IS_MACOSX:
+            if XCODEBUILD_EXECUTABLE is None:
+                raise VerbExecutionError("Could not find 'xcodebuild' executable")
+            xcodebuild_args = ['test']
+            xcodebuild_args += ['-configuration']
+            xcodebuild_args += [self._get_configuration_from_cmake(context)]
+            yield BuildAction(prefix + [XCODEBUILD_EXECUTABLE] + xcodebuild_args)
+        else:
+            raise VerbExecutionError('Could not determine operating system')
 
-    def _get_visual_studio_configuration(self, context):
+    def _get_configuration_from_cmake(self, context):
         # check for CMake build type in the command line arguments
         arg_prefix = '-DCMAKE_BUILD_TYPE='
         build_type = None
@@ -351,7 +386,7 @@ class CmakeBuildType(BuildType):
         # Figure out if there is a setup file to source
         prefix = self._get_command_prefix('install', context)
 
-        if not IS_WINDOWS:
+        if IS_LINUX:
             if has_make_target(context.build_space, 'install') or context.dry_run:
                 if MAKE_EXECUTABLE is None:
                     raise VerbExecutionError("Could not find 'make' executable")
@@ -359,7 +394,7 @@ class CmakeBuildType(BuildType):
             else:
                 self.warn('Could not run installation for package because it has no '
                           "'install' target")
-        else:
+        elif IS_WINDOWS:
             install_project_file = project_file_exists_at(
                 context.build_space, 'INSTALL')
             if install_project_file is not None:
@@ -368,10 +403,38 @@ class CmakeBuildType(BuildType):
                 yield BuildAction(
                     prefix + [
                         MSBUILD_EXECUTABLE,
-                        '/p:Configuration=' + self._get_visual_studio_configuration(context),
+                        '/p:Configuration=' + self._get_configuration_from_cmake(context),
                         install_project_file])
             else:
                 self.warn("Could not find Visual Studio project file 'INSTALL.vcxproj'")
+        elif IS_MACOSX:
+            # The XCode CMake generator will produce a file named
+            # install_postBuildPhase.makeRelease in the CMakeScripts directory if there is an
+            # install command in the CMakeLists.txt file of the package. We use that to only call
+            # xcodebuild's install target if there is anything to install
+            install_cmake_file_path = os.path.join(
+                context.build_space, 'CMakeScripts', 'install_postBuildPhase.makeRelease')
+            install_cmake_file = os.path.isfile(install_cmake_file_path)
+            if install_cmake_file:
+                if XCODEBUILD_EXECUTABLE is None:
+                    raise VerbExecutionError("Could not find 'xcodebuild' executable")
+                cmd = prefix + [XCODEBUILD_EXECUTABLE]
+                cmd += ['-target', 'install']
+                xcodebuild_flags = []
+                for flag in context.make_flags:
+                    if not flag.startswith('-l'):
+                        if flag.startswith('-j'):
+                            xcodebuild_flags.append(
+                                flag.replace(
+                                    '-j', '-IDEBuildOperationMaxNumberOfConcurrentCompileTasks='))
+                        else:
+                            xcodebuild_flags.append(flag)
+                xcodebuild_flags += ['-configuration']
+                xcodebuild_flags += [self._get_configuration_from_cmake(context)]
+                cmd.extend(xcodebuild_flags)
+                yield BuildAction(cmd)
+        else:
+            raise VerbExecutionError('Could not determine operating system')
 
     def on_uninstall(self, context):
         # Call cmake common on_uninstall (defined in CmakeBuildType)
@@ -382,7 +445,7 @@ class CmakeBuildType(BuildType):
         # Figure out if there is a setup file to source
         prefix = self._get_command_prefix('uninstall', context)
 
-        if not IS_WINDOWS:
+        if IS_LINUX:
             if has_make_target(context.build_space, 'uninstall'):
                 if MAKE_EXECUTABLE is None:
                     raise VerbExecutionError("Could not find 'make' executable")
@@ -391,7 +454,7 @@ class CmakeBuildType(BuildType):
             else:
                 self.warn("Could not run uninstall for '{0}' package because it has no "
                           "'uninstall' target".format(build_type))
-        else:
+        elif IS_WINDOWS:
             if MSBUILD_EXECUTABLE is None:
                 raise VerbExecutionError("Could not find 'msbuild' executable")
             uninstall_project_file = project_file_exists_at(context.build_space, 'UNINSTALL')
@@ -399,6 +462,24 @@ class CmakeBuildType(BuildType):
                 yield BuildAction(prefix + [MSBUILD_EXECUTABLE, uninstall_project_file])
             else:
                 self.warn("Could not find Visual Studio project file 'UNINSTALL.vcxproj'")
+        elif IS_MACOSX:
+            if XCODEBUILD_EXECUTABLE is None:
+                raise VerbExecutionError("Could not find 'xcodebuild' executable")
+            cmd = prefix + [XCODEBUILD_EXECUTABLE]
+            cmd += ['-target', 'uninstall']
+            xcodebuild_flags = []
+            for flag in context.make_flags:
+                if not flag.startswith('-l'):
+                    if flag.startswith('-j'):
+                        xcodebuild_flags.append(
+                            flag.replace(
+                                '-j', '-IDEBuildOperationMaxNumberOfConcurrentCompileTasks='))
+                    else:
+                        xcodebuild_flags.append(flag)
+            cmd.extend(xcodebuild_flags)
+            yield BuildAction(cmd)
+        else:
+            raise VerbExecutionError('Could not determine operating system')
 
     def _get_command_prefix(self, name, context, additional_dependencies=None):
         if not IS_WINDOWS:

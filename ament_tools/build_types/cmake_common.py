@@ -22,6 +22,7 @@ CMAKE_EXECUTABLE = which('cmake')
 CTEST_EXECUTABLE = which('ctest')
 MAKE_EXECUTABLE = which('make')
 MSBUILD_EXECUTABLE = which('msbuild')
+XCODEBUILD_EXECUTABLE = which('xcodebuild')
 
 __target_re = re.compile(r'^([a-zA-Z0-9][a-zA-Z0-9_\.]*):')
 
