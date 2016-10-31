@@ -50,6 +50,12 @@ class AmentCmakeBuildType(CmakeBuildType):
         # This requires special handling or argparse will complain about
         # unrecognized options.
         args, cmake_args = extract_argument_group(args, '--ament-cmake-args')
+
+        # Build shared libraries by default unless -DBUILD_SHARED_LIBS is passed
+        # as an argument to CMake
+        if not any([cmake_arg.startswith('-DBUILD_SHARED_LIBS=') for cmake_arg in cmake_args]):
+            cmake_args.append('-DBUILD_SHARED_LIBS=ON')
+
         extras = {
             'ament_cmake_args': cmake_args,
         }
