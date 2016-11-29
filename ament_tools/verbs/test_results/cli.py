@@ -163,9 +163,9 @@ def print_summary(results, show_stable=False, show_unstable=True):
     :param show_unstable: print tests with errors or failures
     """
     def callback(name, num_tests, num_errors, num_failures, num_skipped):
-        if show_stable and not num_errors and not num_failures:
+        if show_stable and not (num_errors or num_failures):
             print('%s: %d tests, %d skipped' % (name, num_tests, num_skipped))
-        if show_unstable and (num_errors or num_failures or num_skipped):
+        if show_unstable and (num_errors or num_failures):
             print('%s: %d tests, %d skipped, %d errors, %d failures' %
                   (name, num_tests, num_skipped, num_errors, num_failures))
     sum_tests, sum_errors, sum_failures, sum_skipped = aggregate_results(results, callback)
