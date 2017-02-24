@@ -29,17 +29,17 @@ def prepare_arguments(parser):
     parser.add_argument(
         '--build-deps',
         action='store_true',
-        help='Show build dependencies of a given package'
+        help='Show only build dependencies of a given package'
     )
     parser.add_argument(
         '--exec-deps',
         action='store_true',
-        help='Show exec dependencies of a given package'
+        help='Show only exec dependencies of a given package'
     )
     parser.add_argument(
         '--test-deps',
         action='store_true',
-        help='Show test dependencies of a given package'
+        help='Show only test dependencies of a given package'
     )
     parser.add_argument(
         'package',
@@ -52,6 +52,11 @@ def prepare_arguments(parser):
 def main(options):
     lines = []
     packages = find_packages(options.basepath)
+    #show all dependencies if no options are given
+    if(not (options.build_deps or options.test_deps or options.exec_deps)):
+        options.build_deps = True
+        options.test_deps = True
+        options.exec_deps = True
     for (path, package) in packages.items():
         if package.name == options.package:
             if options.build_deps:
@@ -72,7 +77,7 @@ def main(options):
 
 entry_point_data = dict(
     verb='list_dependencies',
-    description='List names and relative paths of dependencies of packages',
+    description='List names and relative paths of dependencies of a package',
     # Called for execution, given parsed arguments object
     main=main,
     # Called first to setup argparse, given argparse parser
