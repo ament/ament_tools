@@ -50,17 +50,17 @@ def prepare_arguments(parser):
 
 
 def main(options):
-    lines = []
+    deps = []
     packages = find_packages(options.basepath)
     # show all dependencies if no options are given
-    if(not (options.build_deps or options.test_deps or options.exec_deps)):
+    if not (options.build_deps or options.test_deps or options.exec_deps):
         options.build_deps = True
         options.test_deps = True
         options.exec_deps = True
     for (path, package) in packages.items():
         if package.name == options.package:
             if options.build_deps:
-                lines.extend(
+                deps.extend(
                     package.build_export_depends +
                     package.buildtool_export_depends +
                     package.build_depends +
@@ -68,10 +68,11 @@ def main(options):
                     package.doc_depends
                 )
             if options.exec_deps:
-                lines.extend(package.exec_depends)
+                deps.extend(package.exec_depends)
             if options.test_deps:
-                lines.extend(package.test_depends)
-            for line in lines:
+                deps.extend(package.test_depends)
+            # Remove duplicate entries, sort output
+            for line in sorted(set(map(lambda dep: dep.name, deps))):
                 print(line)
             return
     print('No package with name {!r} found'.format(options.package))
