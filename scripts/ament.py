@@ -67,8 +67,8 @@ def list_verbs(group):
     verbs = [
         'build',
         'build_pkg',
-        'list_packages',
         'list_dependencies',
+        'list_packages',
         'package_name',
         'package_version',
         'test',

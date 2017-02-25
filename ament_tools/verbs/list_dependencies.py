@@ -1,4 +1,4 @@
-# Copyright 2014 Open Source Robotics Foundation, Inc.
+# Copyright 2017 Open Source Robotics Foundation, Inc.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -52,7 +52,7 @@ def prepare_arguments(parser):
 def main(options):
     lines = []
     packages = find_packages(options.basepath)
-    #show all dependencies if no options are given
+    # show all dependencies if no options are given
     if(not (options.build_deps or options.test_deps or options.exec_deps)):
         options.build_deps = True
         options.test_deps = True
@@ -60,11 +60,13 @@ def main(options):
     for (path, package) in packages.items():
         if package.name == options.package:
             if options.build_deps:
-                lines.extend(package.build_export_depends +
-                             package.buildtool_export_depends +
-                             package.build_depends +
-                             package.buildtool_depends +
-                             package.doc_depends)
+                lines.extend(
+                    package.build_export_depends +
+                    package.buildtool_export_depends +
+                    package.build_depends +
+                    package.buildtool_depends +
+                    package.doc_depends
+                )
             if options.exec_deps:
                 lines.extend(package.exec_depends)
             if options.test_deps:
@@ -77,7 +79,7 @@ def main(options):
 
 entry_point_data = dict(
     verb='list_dependencies',
-    description='List names and relative paths of dependencies of a package',
+    description='List names of dependencies of a package',
     # Called for execution, given parsed arguments object
     main=main,
     # Called first to setup argparse, given argparse parser
