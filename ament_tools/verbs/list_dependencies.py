@@ -20,8 +20,7 @@ from ament_tools.packages import find_packages
 
 def prepare_arguments(parser):
     parser.add_argument(
-        'basepath',
-        nargs='?',
+        '--basepath',
         type=argparse_existing_dir,
         default=os.curdir,
         help='Base paths to recursively crawl for packages',
