@@ -13,6 +13,7 @@
 # limitations under the License.
 
 import os
+import sys
 
 from ament_tools.helper import argparse_existing_dir
 from ament_tools.packages import find_packages
@@ -81,7 +82,7 @@ def main(options):
             for line in sorted(set(map(lambda dep: dep.name, deps))):
                 print(line)
             return
-    print('No package with name {!r} found'.format(options.package))
+    print('No package with name {!r} found'.format(options.package), sys.stderr)
     return -1
 
 entry_point_data = dict(
