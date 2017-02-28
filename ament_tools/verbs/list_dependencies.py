@@ -31,6 +31,11 @@ def prepare_arguments(parser):
         help='Show only build dependencies of a given package'
     )
     parser.add_argument(
+        '--doc-deps',
+        action='store_true',
+        help='Show only dependencies to generate documentation of a given package'
+    )
+    parser.add_argument(
         '--exec-deps',
         action='store_true',
         help='Show only exec dependencies of a given package'
@@ -52,10 +57,11 @@ def main(options):
     deps = []
     packages = find_packages(options.basepath)
     # show all dependencies if no options are given
-    if not (options.build_deps or options.test_deps or options.exec_deps):
+    if not (options.build_deps or options.doc_depends or options.exec_deps or options.test_deps):
         options.build_deps = True
-        options.test_deps = True
+        options.doc_depends = True
         options.exec_deps = True
+        options.test_deps = True
     for (path, package) in packages.items():
         if package.name == options.package:
             if options.build_deps:
@@ -63,9 +69,10 @@ def main(options):
                     package.build_export_depends +
                     package.buildtool_export_depends +
                     package.build_depends +
-                    package.buildtool_depends +
-                    package.doc_depends
+                    package.buildtool_depends
                 )
+            if options.doc_deps:
+                deps.extend(package.doc_depends)
             if options.exec_deps:
                 deps.extend(package.exec_depends)
             if options.test_deps:
