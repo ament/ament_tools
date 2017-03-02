@@ -42,14 +42,17 @@ _ament()
         COMPREPLY=($(compgen -W "--ament-cmake-args --build-space --build-tests -C --cmake-args --end-with --force-ament-cmake-configure --force-cmake-configure --make-flags --install-space --isolated --only-packages --parallel --skip-build --skip-install --start-with --symlink-install" -- ${cur}))
       fi
     elif [[ "${COMP_WORDS[@]}" == *" list_dependencies "* ]] ; then
-      if [[ "--build-deps" == *${prev}* && ${cur} != -* ]] ; then
-        COMPREPLY=($(compgen -W "$(ament list_packages --names-only)" -- ${cur}))
-      elif [[ "--exec-deps" == *${prev}* && ${cur} != -* ]] ; then
-        COMPREPLY=($(compgen -W "$(ament list_packages --names-only)" -- ${cur}))
-      elif [[ "--test-deps" == *${prev}* && ${cur} != -* ]] ; then
-        COMPREPLY=($(compgen -W "$(ament list_packages --names-only)" -- ${cur}))
+      if [[ "--basepath" == *${prev} && ${cur} != -* ]] ; then
+        COMPREPLY=($(compgen -o dirnames ${cur}))
       else
-	COMPREPLY=($(compgen -W "--build-deps --exec-deps --test-deps $(ament list_packages --names-only)" -- ${cur}))
+	BASEPATH="./"
+	for i in "${!COMP_WORDS[@]}"; do
+	  if [[ "${COMP_WORDS[$i]}" == "--basepath" ]] ; then
+	    BASEPATH=${COMP_WORDS[$i+1]}
+	    break
+	  fi
+	done
+	COMPREPLY=($(compgen -W "--basepath --build-deps --exec-deps --test-deps $(ament list_packages --names-only $BASEPATH)" -- ${cur}))
       fi
     elif [[ "${COMP_WORDS[@]}" == *" list_packages "* ]] ; then
       if [[ "--depends-on" == *${prev}* && ${cur} != -* ]] ; then
