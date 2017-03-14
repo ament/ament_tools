@@ -47,7 +47,7 @@ def prepare_arguments(parser, args, skip_build_pkg_arguments=False):
         type=int, default=0, metavar='N',
         help='Rerun failing tests up to N times',
     )
-    group.add_argument(
+    parser.add_argument(
         '--ignore-return-codes',
         action='store_true',
         default=False,
