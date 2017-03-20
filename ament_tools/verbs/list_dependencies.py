@@ -82,7 +82,7 @@ def main(options):
             for line in sorted(set(map(lambda dep: dep.name, deps))):
                 print(line)
             return
-    print('No package with name {!r} found'.format(options.package), sys.stderr)
+    print('No package with name {!r} found'.format(options.package), file=sys.stderr)
     return -1
 
 
