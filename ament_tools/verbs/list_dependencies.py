@@ -58,9 +58,9 @@ def main(options):
     deps = []
     packages = find_packages(options.basepath)
     # show all dependencies if no options are given
-    if not (options.build_deps or options.doc_depends or options.exec_deps or options.test_deps):
+    if not (options.build_deps or options.doc_deps or options.exec_deps or options.test_deps):
         options.build_deps = True
-        options.doc_depends = True
+        options.doc_deps = True
         options.exec_deps = True
         options.test_deps = True
     for (path, package) in packages.items():
