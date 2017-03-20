@@ -67,15 +67,17 @@ def main(options):
         if package.name == options.package:
             if options.build_deps:
                 deps.extend(
-                    package.build_export_depends +
-                    package.buildtool_export_depends +
                     package.build_depends +
                     package.buildtool_depends
                 )
             if options.doc_deps:
                 deps.extend(package.doc_depends)
             if options.exec_deps:
-                deps.extend(package.exec_depends)
+                deps.extend(
+                    package.build_export_depends +
+                    package.buildtool_export_depends +
+                    package.exec_depends
+                )
             if options.test_deps:
                 deps.extend(package.test_depends)
             # Remove duplicate entries, sort output
