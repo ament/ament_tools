@@ -85,6 +85,7 @@ def main(options):
     print('No package with name {!r} found'.format(options.package), sys.stderr)
     return -1
 
+
 entry_point_data = dict(
     verb='list_dependencies',
     description='List names of dependencies of a package',
