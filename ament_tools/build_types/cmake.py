@@ -74,6 +74,11 @@ class CmakeBuildType(BuildType):
             help="Arbitrary arguments which are passed to all CTest invocations. "
                  "The option is only used by the 'test*' verbs. "
                  "Argument collection can be terminated with '--'.")
+        if IS_MACOSX:
+            parser.add_argument(
+                '--use-xcode',
+                action='store_true',
+                help="Use Xcode instead of Make")
 
     def argument_preprocessor(self, args):
         # The CMake pass-through flag collects dashed options.
@@ -95,6 +100,7 @@ class CmakeBuildType(BuildType):
         ce.add('force_cmake_configure', force_cmake_configure)
         ce.add('cmake_args', options.cmake_args)
         ce.add('ctest_args', options.ctest_args)
+        ce.add('use_xcode', options.use_xcode)
         return ce
 
     def on_build(self, context):
@@ -168,8 +174,11 @@ class CmakeBuildType(BuildType):
                     raise VerbExecutionError('Unknown / unsupported VS version: ' + vsv)
                 cmake_args += ['-G', supported_vsv[vsv]]
             elif IS_MACOSX:
-                if not any([arg.startswith('-G') for arg in extra_cmake_args]):
+                if context.use_xcode or self._using_xcode_generator(context):
                     cmake_args += ['-G', 'Xcode']
+                    cmake_args += ['-DCMAKE_XCODE_GENERATE_SCHEME=ON']
+                else:
+                    cmake_args += ['-G', 'Unix Makefiles']
             if CMAKE_EXECUTABLE is None:
                 raise VerbExecutionError("Could not find 'cmake' executable")
             yield BuildAction(prefix + [CMAKE_EXECUTABLE] + cmake_args)
