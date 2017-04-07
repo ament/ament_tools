@@ -226,13 +226,11 @@ class CmakeBuildType(BuildType):
                 cmd += ['build']
                 xcodebuild_flags = []
                 for flag in context.make_flags:
-                    if not flag.startswith('-l'):
-                        if flag.startswith('-j'):
-                            xcodebuild_flags.append(
-                                flag.replace(
-                                    '-j', '-IDEBuildOperationMaxNumberOfConcurrentCompileTasks='))
-                        else:
-                            xcodebuild_flags.append(flag)
+                    if flag.startswith('-j'):
+                        xcodebuild_flags.append(flag.replace(
+                            '-j', '-IDEBuildOperationMaxNumberOfConcurrentCompileTasks='))
+                    elif not flag.startswith('-l'):
+                        xcodebuild_flags.append(flag)
                 xcodebuild_flags += ['-configuration']
                 xcodebuild_flags += [self._get_configuration_from_cmake(context)]
                 cmd.extend(xcodebuild_flags)
@@ -461,19 +459,6 @@ class CmakeBuildType(BuildType):
                         raise VerbExecutionError("Could not find 'xcodebuild' executable")
                     cmd = prefix + [XCODEBUILD_EXECUTABLE]
                     cmd += ['-target', 'install']
-                    xcodebuild_flags = []
-                    for flag in context.make_flags:
-                        if not flag.startswith('-l'):
-                            if flag.startswith('-j'):
-                                xcodebuild_flags.append(
-                                    flag.replace(
-                                        '-j',
-                                        '-IDEBuildOperationMaxNumberOfConcurrentCompileTasks='))
-                            else:
-                                xcodebuild_flags.append(flag)
-                    xcodebuild_flags += ['-configuration']
-                    xcodebuild_flags += [self._get_configuration_from_cmake(context)]
-                    cmd.extend(xcodebuild_flags)
                     yield BuildAction(cmd)
             else:
                 build_action = self._make_install(context, prefix)
@@ -519,16 +504,6 @@ class CmakeBuildType(BuildType):
                     raise VerbExecutionError("Could not find 'xcodebuild' executable")
                 cmd = prefix + [XCODEBUILD_EXECUTABLE]
                 cmd += ['-target', 'uninstall']
-                xcodebuild_flags = []
-                for flag in context.make_flags:
-                    if not flag.startswith('-l'):
-                        if flag.startswith('-j'):
-                            xcodebuild_flags.append(
-                                flag.replace(
-                                    '-j', '-IDEBuildOperationMaxNumberOfConcurrentCompileTasks='))
-                        else:
-                            xcodebuild_flags.append(flag)
-                cmd.extend(xcodebuild_flags)
                 yield BuildAction(cmd)
             else:
                 build_action = self._make_uninstall(context, build_type, prefix)
