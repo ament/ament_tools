@@ -100,7 +100,7 @@ class CmakeBuildType(BuildType):
         ce.add('force_cmake_configure', force_cmake_configure)
         ce.add('cmake_args', options.cmake_args)
         ce.add('ctest_args', options.ctest_args)
-        ce.add('use_xcode', options.use_xcode)
+        ce.add('use_xcode', getattr(options, 'use_xcode', False))
         return ce
 
     def on_build(self, context):
