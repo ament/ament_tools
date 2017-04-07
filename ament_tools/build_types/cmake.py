@@ -37,6 +37,8 @@ from ament_tools.build_types.cmake_common import has_make_target
 from ament_tools.build_types.cmake_common import MAKE_EXECUTABLE
 from ament_tools.build_types.cmake_common import makefile_exists_at
 from ament_tools.build_types.cmake_common import MSBUILD_EXECUTABLE
+from ament_tools.build_types.cmake_common import NINJA_EXECUTABLE
+from ament_tools.build_types.cmake_common import ninjabuild_exists_at
 from ament_tools.build_types.cmake_common import project_file_exists_at
 from ament_tools.build_types.cmake_common import solution_file_exists_at
 from ament_tools.build_types.cmake_common import XCODEBUILD_EXECUTABLE
@@ -79,6 +81,10 @@ class CmakeBuildType(BuildType):
                 '--use-xcode',
                 action='store_true',
                 help="Use Xcode instead of Make")
+        parser.add_argument(
+            '--use-ninja',
+            action='store_true',
+            help="Invoke 'cmake' with '-G Ninja' and call ninja instead of make.")
 
     def argument_preprocessor(self, args):
         # The CMake pass-through flag collects dashed options.
@@ -101,12 +107,15 @@ class CmakeBuildType(BuildType):
         ce.add('cmake_args', options.cmake_args)
         ce.add('ctest_args', options.ctest_args)
         ce.add('use_xcode', getattr(options, 'use_xcode', False))
+        ce.add('use_ninja', options.use_ninja)
         return ce
 
     def on_build(self, context):
         # Regardless of dry-run, try to determine if CMake should be invoked
         should_run_configure = False
         if context.force_cmake_configure:
+            should_run_configure = True
+        elif context.use_ninja and not ninjabuild_exists_at(context.build_space):
             should_run_configure = True
         elif not makefile_exists_at(context.build_space) or \
                 not cmakecache_exists_at(context.build_space):
@@ -133,16 +142,23 @@ class CmakeBuildType(BuildType):
         extra_cmake_args = []
         if should_run_configure:
             extra_cmake_args += context.cmake_args
+        if context.use_ninja:
+            extra_cmake_args += ['-G', 'Ninja']
         # Yield the cmake common on_build
         for step in self._common_cmake_on_build(
             should_run_configure, context, prefix, extra_cmake_args
         ):
             yield step
 
-    def _make_build(self, context, prefix):
-        if MAKE_EXECUTABLE is None:
-            raise VerbExecutionError("Could not find 'make' executable")
-        return BuildAction(prefix + [MAKE_EXECUTABLE] + context.make_flags)
+    def _make_or_ninja_build(self, context, prefix):
+        if context.use_ninja:
+            if NINJA_EXECUTABLE is None:
+                raise VerbExecutionError("Could not find 'make' executable")
+            yield BuildAction(prefix + [NINJA_EXECUTABLE] + context.make_flags)
+        else:
+            if MAKE_EXECUTABLE is None:
+                raise VerbExecutionError("Could not find 'make' executable")
+            yield BuildAction(prefix + [MAKE_EXECUTABLE] + context.make_flags)
 
     def _using_xcode_generator(self, context):
         # Check CMake was invoked to generate a Xcode or Make project
@@ -188,7 +204,7 @@ class CmakeBuildType(BuildType):
             yield BuildAction(cmd)
         # Now execute the build step
         if IS_LINUX:
-            yield self._make_build(context, prefix)
+            yield self._make_or_ninja_build(context, prefix)
         elif IS_WINDOWS:
             if MSBUILD_EXECUTABLE is None:
                 raise VerbExecutionError("Could not find 'msbuild' executable")
@@ -235,7 +251,7 @@ class CmakeBuildType(BuildType):
                 cmd.extend(xcodebuild_flags)
                 yield BuildAction(cmd)
             else:
-                yield self._make_build(context, prefix)
+                yield self._make_or_ninja_build(context, prefix)
         else:
             raise VerbExecutionError('Could not determine operating system')
 
@@ -415,21 +431,26 @@ class CmakeBuildType(BuildType):
                 dst_subfolder=os.path.dirname(os.path.relpath(destination, context.build_space)),
                 skip_if_exists=True)
 
-    def _make_install(self, context, prefix):
-        if has_make_target(context.build_space, 'install') or context.dry_run:
-            if MAKE_EXECUTABLE is None:
-                raise VerbExecutionError("Could not find 'make' executable")
-            return BuildAction(prefix + [MAKE_EXECUTABLE, 'install'])
+    def _make_or_ninja_install(self, context, prefix):
+        if context.use_ninja:
+            if NINJA_EXECUTABLE is None:
+                raise VerbExecutionError("Could not find 'ninja' executable")
+            yield BuildAction(prefix + [NINJA_EXECUTABLE, 'install'])
         else:
-            self.warn('Could not run installation for package because it has no '
-                      "'install' target")
+            if has_make_target(context.build_space, 'install') or context.dry_run:
+                if MAKE_EXECUTABLE is None:
+                    raise VerbExecutionError("Could not find 'make' executable")
+                yield BuildAction(prefix + [MAKE_EXECUTABLE, 'install'])
+            else:
+                self.warn('Could not run installation for package because it has no '
+                          "'install' target")
 
     def _common_cmake_on_install(self, context):
         # Figure out if there is a setup file to source
         prefix = self._get_command_prefix('install', context)
 
         if IS_LINUX:
-            build_action = self._make_install(context, prefix)
+            build_action = self._make_or_ninja_install(context, prefix)
             if build_action:
                 yield build_action
         elif IS_WINDOWS:
@@ -461,7 +482,7 @@ class CmakeBuildType(BuildType):
                     cmd += ['-target', 'install']
                     yield BuildAction(cmd)
             else:
-                build_action = self._make_install(context, prefix)
+                build_action = self._make_or_ninja_install(context, prefix)
                 if build_action:
                     yield build_action
         else:
