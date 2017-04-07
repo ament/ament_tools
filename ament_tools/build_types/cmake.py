@@ -154,11 +154,11 @@ class CmakeBuildType(BuildType):
         if context.use_ninja:
             if NINJA_EXECUTABLE is None:
                 raise VerbExecutionError("Could not find 'make' executable")
-            yield BuildAction(prefix + [NINJA_EXECUTABLE] + context.make_flags)
+            return BuildAction(prefix + [NINJA_EXECUTABLE] + context.make_flags)
         else:
             if MAKE_EXECUTABLE is None:
                 raise VerbExecutionError("Could not find 'make' executable")
-            yield BuildAction(prefix + [MAKE_EXECUTABLE] + context.make_flags)
+            return BuildAction(prefix + [MAKE_EXECUTABLE] + context.make_flags)
 
     def _using_xcode_generator(self, context):
         # Check CMake was invoked to generate a Xcode or Make project
@@ -435,12 +435,12 @@ class CmakeBuildType(BuildType):
         if context.use_ninja:
             if NINJA_EXECUTABLE is None:
                 raise VerbExecutionError("Could not find 'ninja' executable")
-            yield BuildAction(prefix + [NINJA_EXECUTABLE, 'install'])
+            return BuildAction(prefix + [NINJA_EXECUTABLE, 'install'])
         else:
             if has_make_target(context.build_space, 'install') or context.dry_run:
                 if MAKE_EXECUTABLE is None:
                     raise VerbExecutionError("Could not find 'make' executable")
-                yield BuildAction(prefix + [MAKE_EXECUTABLE, 'install'])
+                return BuildAction(prefix + [MAKE_EXECUTABLE, 'install'])
             else:
                 self.warn('Could not run installation for package because it has no '
                           "'install' target")
