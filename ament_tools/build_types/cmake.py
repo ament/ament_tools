@@ -176,7 +176,6 @@ class CmakeBuildType(BuildType):
             elif IS_MACOSX:
                 if context.use_xcode or self._using_xcode_generator(context):
                     cmake_args += ['-G', 'Xcode']
-                    cmake_args += ['-DCMAKE_XCODE_GENERATE_SCHEME=ON']
                 else:
                     cmake_args += ['-G', 'Unix Makefiles']
             if CMAKE_EXECUTABLE is None:
@@ -304,9 +303,10 @@ class CmakeBuildType(BuildType):
             if self._using_xcode_generator(context):
                 if XCODEBUILD_EXECUTABLE is None:
                     raise VerbExecutionError("Could not find 'xcodebuild' executable")
-                xcodebuild_args = ['test']
+                xcodebuild_args = ['build']
                 xcodebuild_args += ['-configuration']
                 xcodebuild_args += [self._get_configuration_from_cmake(context)]
+                xcodebuild_args += ['-target', 'RUN_TESTS']
                 yield BuildAction(prefix + [XCODEBUILD_EXECUTABLE] + xcodebuild_args)
             else:
                 build_action = self._make_test(context, build_type, prefix)
