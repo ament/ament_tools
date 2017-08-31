@@ -56,7 +56,10 @@ def get_setup_arguments_with_context(build_type, context):
         "print(repr(get_setup_arguments('%s')))" % setuppy]
 
     # invoke get_setup_arguments() in a separate interpreter
-    cmd = prefix + [sys.executable, '-c', '"%s"' % ';'.join(code_lines)]
+    sys_executable = sys.executable
+    if not (sys_executable.startswith('"') and sys_executable.endswith('"')):
+        sys_executable = '"' + sys_executable + '"'
+    cmd = prefix + [sys_executable, '-c', '"%s"' % ';'.join(code_lines)]
     result = subprocess.run(
         ' '.join(cmd), stdout=subprocess.PIPE, shell=True, check=True)
     output = result.stdout.decode()
