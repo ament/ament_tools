@@ -45,8 +45,8 @@ class BazelBuildType(BuildType):
         return ce
 
     def on_build(self, context):
-        yield BuildAction(['bazel', 'build'] + context.bazel_args + ['//...'],
-                          cwd=context.source_space)
+        cmd = ['bazel', 'build'] + context.bazel_args + ['//...']
+        yield BuildAction(cmd, cwd=context.source_space)
 
     def on_install(self, context):
         # clalancette: Note that bazel has no real concept of an install
@@ -56,5 +56,5 @@ class BazelBuildType(BuildType):
         yield BuildAction(cmd, cwd=context.source_space)
 
     def on_test(self, context):
-        yield BuildAction(['bazel', 'test'] + context.bazel_args + ['//...'],
-                          cwd=context.source_space)
+        cmd = ['bazel', 'test'] + context.bazel_args + ['//...']
+        yield BuildAction(cmd, cwd=context.source_space)
