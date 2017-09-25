@@ -19,6 +19,7 @@ from ament_tools.context import ContextExtender
 
 from ament_tools.helper import extract_argument_group
 
+
 class BazelBuildType(BuildType):
     build_type = 'bazel'
     description = 'bazel project'
@@ -44,10 +45,12 @@ class BazelBuildType(BuildType):
         return ce
 
     def on_build(self, context):
-        yield BuildAction(['bazel', 'build'] + context.bazel_args + ['//...'], cwd=context.source_space)
+        yield BuildAction(['bazel', 'build'] + context.bazel_args + ['//...'],
+                          cwd=context.source_space)
 
     def on_install(self, context):
         # clalancette: Note that bazel has no real concept of an install
         # target.  Thus, we define a de-facto one here which is a run
         # command with a target of install.
-        yield BuildAction(['bazel', 'run'] + context.bazel_args + ['//:install', context.install_space], cwd=context.source_space)
+        cmd = ['bazel', 'run'] + context.bazel_args + ['//:install', context.install_space]
+        yield BuildAction(cmd, cwd=context.source_space)
