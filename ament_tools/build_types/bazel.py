@@ -54,3 +54,7 @@ class BazelBuildType(BuildType):
         # command with a target of install.
         cmd = ['bazel', 'run'] + context.bazel_args + ['//:install', context.install_space]
         yield BuildAction(cmd, cwd=context.source_space)
+
+    def on_test(self, context):
+        yield BuildAction(['bazel', 'test'] + context.bazel_args + ['//...'],
+                          cwd=context.source_space)
