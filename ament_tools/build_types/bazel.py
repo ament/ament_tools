@@ -55,6 +55,13 @@ class BazelBuildType(BuildType):
         cmd = ['bazel', 'run'] + context.bazel_args + ['//:install', context.install_space]
         yield BuildAction(cmd, cwd=context.source_space)
 
+    def on_uninstall(self, context):
+        # clalancette: Note that bazel has no real concept of an install
+        # target.  Thus, we define a de-facto one here which is a run
+        # command with a target of install.
+        cmd = ['bazel', 'run'] + context.bazel_args + ['//:uninstall', context.install_space]
+        yield BuildAction(cmd, cwd=context.source_space)
+
     def on_test(self, context):
         cmd = ['bazel', 'test'] + context.bazel_args + ['//...']
         yield BuildAction(cmd, cwd=context.source_space)
