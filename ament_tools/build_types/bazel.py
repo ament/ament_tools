@@ -12,12 +12,25 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import subprocess
+
 from ament_tools.build_type import BuildAction
 from ament_tools.build_type import BuildType
 
 from ament_tools.context import ContextExtender
 
 from ament_tools.helper import extract_argument_group
+
+
+def _has_target(path, target):
+    # To query bazel for a list of all labels, we use:
+    # bazel query '//...' --output=label
+    output = subprocess.check_output(['bazel', 'query', '//...', '--output=label'], cwd=path)
+    lines = output.decode().splitlines()
+    # Each line in the output starts with a double slash, followed by
+    # either a colon and a target name, or a package name.  We look to see
+    # if the requested target exists.
+    return target in lines
 
 
 class BazelBuildType(BuildType):
@@ -51,16 +64,24 @@ class BazelBuildType(BuildType):
     def on_install(self, context):
         # clalancette: Note that bazel has no real concept of an install
         # target.  Thus, we define a de-facto one here which is a run
-        # command with a target of install.
-        cmd = ['bazel', 'run'] + context.bazel_args + ['//:install', context.install_space]
-        yield BuildAction(cmd, cwd=context.source_space)
+        # command with a target of //:install.
+        if _has_target(context.source_space, '//:install'):
+            cmd = ['bazel', 'run'] + context.bazel_args + ['//:install', context.install_space]
+            yield BuildAction(cmd, cwd=context.source_space)
+        else:
+            self.warn("Could not install 'bazel' package because it has no "
+                      "'//:install' target")
 
     def on_uninstall(self, context):
         # clalancette: Note that bazel has no real concept of an install
         # target.  Thus, we define a de-facto one here which is a run
-        # command with a target of install.
-        cmd = ['bazel', 'run'] + context.bazel_args + ['//:uninstall', context.install_space]
-        yield BuildAction(cmd, cwd=context.source_space)
+        # command with a target of //:uninstall.
+        if _has_target(context.source_space, '//:uninstall'):
+            cmd = ['bazel', 'run'] + context.bazel_args + ['//:uninstall', context.install_space]
+            yield BuildAction(cmd, cwd=context.source_space)
+        else:
+            self.warn("Could not uninstall 'bazel' package because it has no "
+                      "'//:uninstall' target")
 
     def on_test(self, context):
         cmd = ['bazel', 'test'] + context.bazel_args + ['//...']
