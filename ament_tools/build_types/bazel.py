@@ -21,6 +21,9 @@ from ament_tools.context import ContextExtender
 
 from ament_tools.helper import extract_argument_group
 
+from osrf_pycommon.process_utils import which
+
+BAZEL_EXECUTABLE = which('bazel')
 
 def _has_target(path, target):
     # To query bazel for a list of all labels, we use:
@@ -58,7 +61,7 @@ class BazelBuildType(BuildType):
         return ce
 
     def on_build(self, context):
-        cmd = ['bazel', 'build'] + context.bazel_args + ['//...']
+        cmd = [BAZEL_EXECUTABLE, 'build'] + context.bazel_args + ['//...']
         yield BuildAction(cmd, cwd=context.source_space)
 
     def on_install(self, context):
@@ -66,23 +69,25 @@ class BazelBuildType(BuildType):
         # target.  Thus, we define a de-facto one here which is a run
         # command with a target of //:install.
         if _has_target(context.source_space, '//:install'):
-            cmd = ['bazel', 'run'] + context.bazel_args + ['//:install', context.install_space]
+            cmd = [BAZEL_EXECUTABLE, 'run'] + context.bazel_args
+            cmd += ['//:install', context.install_space]
             yield BuildAction(cmd, cwd=context.source_space)
         else:
-            self.warn("Could not install 'bazel' package because it has no "
-                      "'//:install' target")
+            self.warn("Could not install '{0}' package because it has no "
+                      "'//:install' target".format(context.package_manifest.name))
 
     def on_uninstall(self, context):
         # clalancette: Note that bazel has no real concept of an install
         # target.  Thus, we define a de-facto one here which is a run
         # command with a target of //:uninstall.
         if _has_target(context.source_space, '//:uninstall'):
-            cmd = ['bazel', 'run'] + context.bazel_args + ['//:uninstall', context.install_space]
+            cmd = [BAZEL_EXECUTABLE, 'run'] + context.bazel_args
+            cmd += ['//:uninstall', context.install_space]
             yield BuildAction(cmd, cwd=context.source_space)
         else:
-            self.warn("Could not uninstall 'bazel' package because it has no "
-                      "'//:uninstall' target")
+            self.warn("Could not uninstall '{0}' package because it has no "
+                      "'//:uninstall' target".format(context.package_manifest.name))
 
     def on_test(self, context):
-        cmd = ['bazel', 'test'] + context.bazel_args + ['//...']
+        cmd = [BAZEL_EXECUTABLE, 'test'] + context.bazel_args + ['//...']
         yield BuildAction(cmd, cwd=context.source_space)
