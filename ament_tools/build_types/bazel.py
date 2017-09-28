@@ -71,8 +71,8 @@ class BazelBuildType(BuildType):
         # target.  Thus, we define a de-facto one here which is a run
         # command with a target of //:install.
         if _has_target(context.source_space, '//:install'):
-            cmd = [BAZEL_EXECUTABLE, 'run'] + context.bazel_args
-            cmd += ['//:install', context.install_space]
+            cmd = [BAZEL_EXECUTABLE, 'run'] + context.bazel_args + \
+                ['//:install', context.install_space]
             yield BuildAction(cmd, cwd=context.source_space)
         else:
             self.warn("Could not install '{0}' package because it has no "
@@ -83,8 +83,8 @@ class BazelBuildType(BuildType):
         # target.  Thus, we define a de-facto one here which is a run
         # command with a target of //:uninstall.
         if _has_target(context.source_space, '//:uninstall'):
-            cmd = [BAZEL_EXECUTABLE, 'run'] + context.bazel_args
-            cmd += ['//:uninstall', context.install_space]
+            cmd = [BAZEL_EXECUTABLE, 'run'] + context.bazel_args + \
+                ['//:uninstall', context.install_space]
             yield BuildAction(cmd, cwd=context.source_space)
         else:
             self.warn("Could not uninstall '{0}' package because it has no "
