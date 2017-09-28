@@ -29,7 +29,8 @@ BAZEL_EXECUTABLE = which('bazel')
 def _has_target(path, target):
     # To query bazel for a list of all labels, we use:
     # bazel query '//...' --output=label
-    output = subprocess.check_output([BAZEL_EXECUTABLE, 'query', '//...', '--output=label'], cwd=path)
+    cmd = [BAZEL_EXECUTABLE, 'query', '//...', '--output=label']
+    output = subprocess.check_output(cmd, cwd=path)
     lines = output.decode().splitlines()
     # Each line in the output starts with a double slash, followed by
     # either a colon and a target name, or a package name.  We look to see
