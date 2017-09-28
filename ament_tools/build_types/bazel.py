@@ -75,7 +75,7 @@ class BazelBuildType(BuildType):
                 ['//:install', context.install_space]
             yield BuildAction(cmd, cwd=context.source_space)
         else:
-            self.warn("Could not install '{0}' package because it has no "
+            self.warn("Could not install package '{0}' because it has no "
                       "'//:install' target".format(context.package_manifest.name))
 
     def on_uninstall(self, context):
@@ -87,7 +87,7 @@ class BazelBuildType(BuildType):
                 ['//:uninstall', context.install_space]
             yield BuildAction(cmd, cwd=context.source_space)
         else:
-            self.warn("Could not uninstall '{0}' package because it has no "
+            self.warn("Could not uninstall package '{0}' because it has no "
                       "'//:uninstall' target".format(context.package_manifest.name))
 
     def on_test(self, context):
