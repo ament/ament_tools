@@ -284,7 +284,7 @@ class CmakeBuildType(BuildType):
             return BuildAction(cmd)
         else:
             self.warn("Could not run tests for '{0}' package because it has no "
-                      "'test' target".format(build_type))
+                      "'test' target".format(context.package_manifest.name))
 
     def _common_cmake_on_test(self, context, build_type):
         assert context.build_tests
@@ -439,8 +439,8 @@ class CmakeBuildType(BuildType):
                     raise VerbExecutionError("Could not find 'make' executable")
                 return BuildAction(prefix + [MAKE_EXECUTABLE, 'install'])
             else:
-                self.warn('Could not run installation for package because it has no '
-                          "'install' target")
+                self.warn("Could not run installation for '{0}' package because it has no "
+                          "'install' target".format(context.package_manifest.name))
 
     def _common_cmake_on_install(self, context):
         # Figure out if there is a setup file to source
@@ -498,7 +498,7 @@ class CmakeBuildType(BuildType):
             return BuildAction(cmd)
         else:
             self.warn("Could not run uninstall for '{0}' package because it has no "
-                      "'uninstall' target".format(build_type))
+                      "'uninstall' target".format(context.package_manifest.name))
 
     def _common_cmake_on_uninstall(self, context, build_type):
         # Figure out if there is a setup file to source
