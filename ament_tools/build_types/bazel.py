@@ -25,6 +25,7 @@ from osrf_pycommon.process_utils import which
 
 BAZEL_EXECUTABLE = which('bazel')
 
+
 def _has_target(path, target):
     # To query bazel for a list of all labels, we use:
     # bazel query '//...' --output=label
