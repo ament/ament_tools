@@ -13,6 +13,7 @@
 # limitations under the License.
 
 import copy
+import os
 
 from .packages import find_unique_packages as _find_unique_packages
 
@@ -47,13 +48,14 @@ class _PackageDecorator:
                 self.package.buildtool_depends +
                 self.package.exec_depends +
                 self.package.test_depends)
-        names = [d.name for d in deps]
+        names = [d.name for d in deps if d.evaluated_condition]
 
         # collect all group dependencies
         for group_depend in self.package.group_depends:
-            assert group_depend.members is not None, \
-                'Group members need to be determined before'
-            names += group_depend.members
+            if group_depend.evaluated_condition:
+                assert group_depend.members is not None, \
+                    'Group members need to be determined before'
+                names += group_depend.members
 
         # skip external dependencies, meaning names that are not known packages
         for name in [n for n in names if n in packages.keys()]:
@@ -82,12 +84,13 @@ class _PackageDecorator:
         deps = (self.package.build_export_depends +
                 self.package.buildtool_export_depends +
                 self.package.exec_depends)
-        names = [d.name for d in deps]
+        names = [d.name for d in deps if d.evaluated_condition]
 
         for group_depend in self.package.group_depends:
-            assert group_depend.members is not None, \
-                'Group members need to be determined before'
-            names += group_depend.members
+            if group_depend.evaluated_condition:
+                assert group_depend.members is not None, \
+                    'Group members need to be determined before'
+                names += group_depend.members
 
         for name in [n for n in names
                      if (n in package_names and
@@ -140,6 +143,8 @@ def topological_order_packages(
     """
     Order packages topologically.
 
+    evaluate_conditions() will be called for each package.
+
     If group dependencies haven't determined their members yet
     extract_group_members() will be called for each group dependency to do so.
 
@@ -185,11 +190,13 @@ def topological_order_packages(
                 package, path)
         decorators_by_name.update(underlay_decorators_by_name)
 
-    # determine group membership
+    # evaluate conditions and determine group membership
     pkgs = [d.package for d in decorators_by_name.values()]
     for pkg in pkgs:
+        pkg.evaluate_conditions(os.environ)
         for group_depend in pkg.group_depends:
-            group_depend.extract_group_members(pkgs)
+            if group_depend.evaluated_condition:
+                group_depend.extract_group_members(pkgs)
 
     # calculate transitive dependencies
     for decorator in decorators_by_name.values():

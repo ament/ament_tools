@@ -64,9 +64,11 @@ def get_unique_depend_names(package):
         package.exec_depends +
         package.test_depends +
         package.doc_depends
+        if d.evaluated_condition
     }
     for g in package.group_depends:
-        names |= set(g.members)
+        if g.evaluated_condition:
+            names |= set(g.members)
     return names
 
 
@@ -80,10 +82,14 @@ def main(options):
             package_abs_path = os.path.join(options.basepath, package_path)
             package = parse_package(package_abs_path)
             packages[package_path] = package
+        # evaluate conditions
+        for package in packages.values():
+            package.evaluate_conditions(os.environ)
         # expand group dependencies
         for package in packages.values():
             for group in package.group_depends:
-                group.extract_group_members(packages.values())
+                if group.evaluated_condition:
+                    group.extract_group_members(packages.values())
         for package_path, package in packages.items():
             if options.depends_on is not None:
                 if options.depends_on not in get_unique_depend_names(package):
