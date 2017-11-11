@@ -106,6 +106,8 @@ class AmentPythonBuildType(BuildType):
             additional_lines.append(
                 'export PYTEST_ADDOPTS="%s"' % ' '.join(args))
         else:
+            # backslashes need to be escaped to be passed through env var
+            args = [a.replace('\\', '\\\\') for a in args]
             additional_lines.append('set "PYTEST_ADDOPTS=%s"' % ' '.join(args))
         # also pass the exec dependencies into the command prefix file
         prefix = self._get_command_prefix(
