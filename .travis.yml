@@ -4,7 +4,7 @@ python:
   - "3.5"
 sudo: false
 install:
-  - pip install nose
+  - pip install pytest
   - pip install flake8 pydocstyle
 # For now install ament_package from git
   - git clone https://github.com/ament/ament_package.git
@@ -28,6 +28,6 @@ install:
   - python setup.py install
   - cd ../..
 script:
-  - python setup.py nosetests -s
+  - python setup.py pytest
 notifications:
   email: false
