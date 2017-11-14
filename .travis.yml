@@ -4,7 +4,7 @@ python:
   - "3.5"
 sudo: false
 install:
-  - pip install pytest
+  - pip install pytest pytest-runner
   - pip install flake8 pydocstyle
 # For now install ament_package from git
   - git clone https://github.com/ament/ament_package.git
