@@ -361,7 +361,7 @@ class CmakeBuildType(BuildType):
                             continue
                         build_type = line[index + 1:]
                         break
-        if build_type in ['Debug','RelWithDebInfo','MinSizeRel']:
+        if build_type in ['Debug', 'MinSizeRel', 'RelWithDebInfo']:
             return build_type
         return 'Release'
 
